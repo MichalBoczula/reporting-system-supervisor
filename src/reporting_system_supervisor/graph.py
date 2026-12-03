@@ -95,7 +95,7 @@ def make_graph(store, doc, owner, read_blob, container, inference):
         findings = report["findings"]
         if not findings:
             return {}
-        options = [f["text"] for f in findings[:8]]
+        options = [f["text"][:220] for f in findings[:8]]
         reply = inference("Which finding best summarizes the change in net revenue?", options)
         index = reply.get("index")
         if (
@@ -135,7 +135,7 @@ def make_graph(store, doc, owner, read_blob, container, inference):
             "xlsx": pair["xlsx"],
             "pptx": pair["pptx"],
         }
-        store.update(owner, status="published", reason=None, published=edition)
+        store.publish(owner, edition)
         return {}
 
     for name in DEPARTMENTS:

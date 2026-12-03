@@ -38,7 +38,7 @@ jobs:
             sleep 1
           done
           docker exec rs-mongo mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27017"}]})'
-          docker exec rs-mongo mongosh --quiet --eval 'assert.soon(() => db.hello().isWritablePrimary)'
+          uv run --locked python -c 'import os; from pymongo import MongoClient; assert MongoClient(os.environ["RS_MONGO"], serverSelectionTimeoutMS=60000).admin.command("ping")["ok"]'
       - run: uv run --locked pytest
       - uses: actions/upload-artifact@v4
         with:

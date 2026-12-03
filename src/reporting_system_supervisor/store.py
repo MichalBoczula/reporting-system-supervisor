@@ -183,3 +183,19 @@ class Store:
     def update(self, owner, **values):
         if not self.runs.update_one(owner, {"$set": values}).matched_count:
             raise Busy("Worker lease was replaced")
+
+    def publish(self, owner, edition):
+        result = self.runs.update_one(
+            {**owner, "published": {"$exists": False}},
+            {
+                "$set": {"status": "published", "reason": None, "published": edition},
+                "$currentDate": {"published_at": True},
+            },
+        )
+        if result.matched_count:
+            return
+        current = self.runs.find_one(owner, {"published": 1})
+        if current is None:
+            raise Busy("Worker lease was replaced")
+        if current.get("published") != edition:
+            raise Conflict("Publication retry disagrees with the committed edition")

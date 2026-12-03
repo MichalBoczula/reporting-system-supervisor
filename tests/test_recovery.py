@@ -205,7 +205,7 @@ def test_stale_worker_cannot_write_a_checkpoint_or_publish(resources):
         with pytest.raises(Busy):
             saver.checkpoint_collection.update_one({"_id": "stale"}, {"$set": {"value": True}}, upsert=True)
         with pytest.raises(Busy):
-            store.update(owner, status="published")
+            store.publish(owner, {"edition": "stale"})
         assert saver.checkpoint_collection.count_documents({"_id": "stale"}) == 0
 
 
@@ -216,3 +216,21 @@ def test_manifest_is_order_independent_and_requires_blob_versions():
     assert digest(normalize(spec)) == digest(normalize({**spec, "sales": list(reversed(spec["sales"]))}))
     with pytest.raises(ValueError, match="version_id"):
         normalize({**spec, "products": {"blob": "Products.xlsx"}})
+
+
+def test_lost_publication_ack_leaves_one_catalog_commit(resources):
+    _, store, container = resources
+    store.start(RUN, "H1-2026", 1, manifest())
+    publish = store.publish
+    committed = []
+
+    def lose_first_ack(owner, edition):
+        publish(owner, edition)
+        committed.append(store.runs.find_one(owner)["published_at"])
+        if len(committed) == 1:
+            raise TimeoutError("Lost acknowledgment after MongoDB committed")
+
+    with patch.object(store, "publish", lose_first_ack):
+        assert Supervisor(store, read_blob, container, selection).run(RUN) == "published"
+    assert len(committed) == 2 and committed[0] == committed[1]
+    assert store.runs.count_documents({"published": {"$exists": True}}) == 1

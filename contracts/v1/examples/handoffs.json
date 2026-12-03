@@ -1,0 +1,357 @@
+{
+  "SalesInput": {
+    "run_id": "r-001",
+    "period": {
+      "from_month": "2026-01",
+      "through_month": "2026-06"
+    },
+    "comparison": {
+      "from_month": "2025-01",
+      "through_month": "2025-06"
+    },
+    "department": "Sales",
+    "workbooks": [
+      {
+        "blob": "Sales/Sales_2026-06.xlsx",
+        "version_id": "sales-r1"
+      }
+    ],
+    "products": {
+      "blob": "Products.xlsx",
+      "version_id": "products-r1"
+    }
+  },
+  "ProductionInput": {
+    "run_id": "r-001",
+    "period": {
+      "from_month": "2026-01",
+      "through_month": "2026-06"
+    },
+    "comparison": {
+      "from_month": "2025-01",
+      "through_month": "2025-06"
+    },
+    "department": "Production",
+    "workbooks": [
+      {
+        "blob": "Production/Production_2026-06.xlsx",
+        "version_id": "production-r1"
+      }
+    ],
+    "products": {
+      "blob": "Products.xlsx",
+      "version_id": "products-r1"
+    }
+  },
+  "SalesOutput": {
+    "run_id": "r-001",
+    "rows": [
+      {
+        "month": "2026-06",
+        "product_id": "P-1001",
+        "net_units": 13,
+        "net_revenue_pln": 2510,
+        "evidence": [
+          {
+            "blob": "Sales/Sales_2026-06.xlsx",
+            "version_id": "sales-r1",
+            "sheet": "SalesLines",
+            "row_id": "INV-4102-01"
+          },
+          {
+            "blob": "Sales/Sales_2026-06.xlsx",
+            "version_id": "sales-r1",
+            "sheet": "SalesLines",
+            "row_id": "INV-4118-01"
+          },
+          {
+            "blob": "Sales/Sales_2026-06.xlsx",
+            "version_id": "sales-r1",
+            "sheet": "SalesLines",
+            "row_id": "CR-0091-01"
+          }
+        ]
+      }
+    ]
+  },
+  "ProductionOutput": {
+    "run_id": "r-001",
+    "rows": [
+      {
+        "month": "2026-06",
+        "product_id": "P-1001",
+        "good_units": 150,
+        "production_cost_pln": 14500,
+        "direct_investment_pln": 18000,
+        "evidence": [
+          {
+            "blob": "Production/Production_2026-06.xlsx",
+            "version_id": "production-r1",
+            "sheet": "ProductionBatches",
+            "row_id": "B-2606-01"
+          },
+          {
+            "blob": "Production/Production_2026-06.xlsx",
+            "version_id": "production-r1",
+            "sheet": "ProductionBatches",
+            "row_id": "B-2606-02"
+          },
+          {
+            "blob": "Production/Production_2026-06.xlsx",
+            "version_id": "production-r1",
+            "sheet": "Investments",
+            "row_id": "CAP-001"
+          }
+        ]
+      }
+    ],
+    "plant_investments": [
+      {
+        "month": "2026-06",
+        "amount_pln": 65000,
+        "evidence": [
+          {
+            "blob": "Production/Production_2026-06.xlsx",
+            "version_id": "production-r1",
+            "sheet": "Investments",
+            "row_id": "CAP-002"
+          }
+        ]
+      }
+    ]
+  },
+  "FinanceInput": {
+    "period": {
+      "from_month": "2026-01",
+      "through_month": "2026-06"
+    },
+    "comparison": {
+      "from_month": "2025-01",
+      "through_month": "2025-06"
+    },
+    "sales": {
+      "run_id": "r-001",
+      "rows": [
+        {
+          "month": "2026-06",
+          "product_id": "P-1001",
+          "net_units": 13,
+          "net_revenue_pln": 2510,
+          "evidence": [
+            {
+              "blob": "Sales/Sales_2026-06.xlsx",
+              "version_id": "sales-r1",
+              "sheet": "SalesLines",
+              "row_id": "INV-4102-01"
+            },
+            {
+              "blob": "Sales/Sales_2026-06.xlsx",
+              "version_id": "sales-r1",
+              "sheet": "SalesLines",
+              "row_id": "INV-4118-01"
+            },
+            {
+              "blob": "Sales/Sales_2026-06.xlsx",
+              "version_id": "sales-r1",
+              "sheet": "SalesLines",
+              "row_id": "CR-0091-01"
+            }
+          ]
+        }
+      ]
+    },
+    "production": {
+      "run_id": "r-001",
+      "rows": [
+        {
+          "month": "2026-06",
+          "product_id": "P-1001",
+          "good_units": 150,
+          "production_cost_pln": 14500,
+          "direct_investment_pln": 18000,
+          "evidence": [
+            {
+              "blob": "Production/Production_2026-06.xlsx",
+              "version_id": "production-r1",
+              "sheet": "ProductionBatches",
+              "row_id": "B-2606-01"
+            },
+            {
+              "blob": "Production/Production_2026-06.xlsx",
+              "version_id": "production-r1",
+              "sheet": "ProductionBatches",
+              "row_id": "B-2606-02"
+            },
+            {
+              "blob": "Production/Production_2026-06.xlsx",
+              "version_id": "production-r1",
+              "sheet": "Investments",
+              "row_id": "CAP-001"
+            }
+          ]
+        }
+      ],
+      "plant_investments": [
+        {
+          "month": "2026-06",
+          "amount_pln": 65000,
+          "evidence": [
+            {
+              "blob": "Production/Production_2026-06.xlsx",
+              "version_id": "production-r1",
+              "sheet": "Investments",
+              "row_id": "CAP-002"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "FinanceOutput": {
+    "run_id": "r-001",
+    "period": {
+      "from_month": "2026-01",
+      "through_month": "2026-06"
+    },
+    "comparison": {
+      "from_month": "2025-01",
+      "through_month": "2025-06"
+    },
+    "metrics": [
+      {
+        "metric_id": "p1001-jun-net-rev",
+        "label": "P-1001 June net revenue",
+        "unit": "PLN",
+        "value": 2510,
+        "evidence": [
+          {
+            "blob": "Sales/Sales_2026-06.xlsx",
+            "version_id": "sales-r1",
+            "sheet": "SalesLines",
+            "row_id": "INV-4102-01"
+          },
+          {
+            "blob": "Sales/Sales_2026-06.xlsx",
+            "version_id": "sales-r1",
+            "sheet": "SalesLines",
+            "row_id": "INV-4118-01"
+          },
+          {
+            "blob": "Sales/Sales_2026-06.xlsx",
+            "version_id": "sales-r1",
+            "sheet": "SalesLines",
+            "row_id": "CR-0091-01"
+          }
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "classification": "observation",
+        "text": "June P-1001 net revenue was PLN 2,510.",
+        "metric_ids": [
+          "p1001-jun-net-rev"
+        ],
+        "evidence": [
+          {
+            "blob": "Sales/Sales_2026-06.xlsx",
+            "version_id": "sales-r1",
+            "sheet": "SalesLines",
+            "row_id": "INV-4102-01"
+          },
+          {
+            "blob": "Sales/Sales_2026-06.xlsx",
+            "version_id": "sales-r1",
+            "sheet": "SalesLines",
+            "row_id": "INV-4118-01"
+          },
+          {
+            "blob": "Sales/Sales_2026-06.xlsx",
+            "version_id": "sales-r1",
+            "sheet": "SalesLines",
+            "row_id": "CR-0091-01"
+          }
+        ]
+      }
+    ]
+  },
+  "DocumentalistInput": {
+    "run_id": "r-001",
+    "period": {
+      "from_month": "2026-01",
+      "through_month": "2026-06"
+    },
+    "comparison": {
+      "from_month": "2025-01",
+      "through_month": "2025-06"
+    },
+    "metrics": [
+      {
+        "metric_id": "p1001-jun-net-rev",
+        "label": "P-1001 June net revenue",
+        "unit": "PLN",
+        "value": 2510,
+        "evidence": [
+          {
+            "blob": "Sales/Sales_2026-06.xlsx",
+            "version_id": "sales-r1",
+            "sheet": "SalesLines",
+            "row_id": "INV-4102-01"
+          },
+          {
+            "blob": "Sales/Sales_2026-06.xlsx",
+            "version_id": "sales-r1",
+            "sheet": "SalesLines",
+            "row_id": "INV-4118-01"
+          },
+          {
+            "blob": "Sales/Sales_2026-06.xlsx",
+            "version_id": "sales-r1",
+            "sheet": "SalesLines",
+            "row_id": "CR-0091-01"
+          }
+        ]
+      }
+    ],
+    "findings": [
+      {
+        "classification": "observation",
+        "text": "June P-1001 net revenue was PLN 2,510.",
+        "metric_ids": [
+          "p1001-jun-net-rev"
+        ],
+        "evidence": [
+          {
+            "blob": "Sales/Sales_2026-06.xlsx",
+            "version_id": "sales-r1",
+            "sheet": "SalesLines",
+            "row_id": "INV-4102-01"
+          },
+          {
+            "blob": "Sales/Sales_2026-06.xlsx",
+            "version_id": "sales-r1",
+            "sheet": "SalesLines",
+            "row_id": "INV-4118-01"
+          },
+          {
+            "blob": "Sales/Sales_2026-06.xlsx",
+            "version_id": "sales-r1",
+            "sheet": "SalesLines",
+            "row_id": "CR-0091-01"
+          }
+        ]
+      }
+    ]
+  },
+  "DocumentalistOutput": {
+    "run_id": "r-001",
+    "xlsx": {
+      "blob": "editions/e-001/report.xlsx",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "pptx": {
+      "blob": "editions/e-001/report.pptx",
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    }
+  }
+}

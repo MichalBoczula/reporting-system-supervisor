@@ -1,0 +1,23 @@
+{
+  "2025-H1": {
+    "net_units": 40,
+    "net_revenue_pln": 8000,
+    "good_units": 50,
+    "production_cost_pln": 5000,
+    "investment_pln": 0
+  },
+  "2026-H1": {
+    "net_units": 53,
+    "net_revenue_pln": 10510,
+    "good_units": 193,
+    "production_cost_pln": 18620,
+    "investment_pln": 83000
+  },
+  "2026-06": {
+    "net_units": 13,
+    "net_revenue_pln": 2510,
+    "good_units": 150,
+    "production_cost_pln": 14500,
+    "investment_pln": 83000
+  }
+}

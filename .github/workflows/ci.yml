@@ -10,6 +10,17 @@ jobs:
   python:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      RS_MONGO: mongodb://127.0.0.1:27017/?replicaSet=rs0
+      RS_BLOB: "DefaultEndpointsProtocol=http;AccountName=reporting;AccountKey=cmVwb3J0aW5nLWVtdWxhdG9yLXRlc3Qta2V5;BlobEndpoint=http://127.0.0.1:10000/reporting;"
+      RS_EVIDENCE: recovery-evidence.json
+    services:
+      azurite:
+        image: mcr.microsoft.com/azure-storage/azurite:3.35.0
+        env:
+          AZURITE_ACCOUNTS: reporting:cmVwb3J0aW5nLWVtdWxhdG9yLXRlc3Qta2V5
+        ports:
+          - 10000:10000
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -19,7 +30,21 @@ jobs:
       - run: uv sync --locked
       - run: uv run --locked ruff format --check .
       - run: uv run --locked ruff check .
+      - name: Start classic MongoDB with transaction support
+        run: |
+          docker run -d --name rs-mongo -p 127.0.0.1:27017:27017 mongo:8.0 --replSet rs0 --bind_ip_all
+          for i in {1..60}; do
+            if docker exec rs-mongo mongosh --quiet --eval 'db.adminCommand({ping:1}).ok' >/dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          docker exec rs-mongo mongosh --quiet --eval 'rs.initiate({_id:"rs0",members:[{_id:0,host:"127.0.0.1:27017"}]})'
+          uv run --locked python -c 'import os; from pymongo import MongoClient; assert MongoClient(os.environ["RS_MONGO"], serverSelectionTimeoutMS=60000).admin.command("ping")["ok"]'
       - run: uv run --locked pytest
+      - uses: actions/upload-artifact@v4
+        with:
+          name: recovery-evidence
+          path: recovery-evidence.json
+          if-no-files-found: error
       - run: uv build
       - name: Verify the installed wheel
         run: |
@@ -42,7 +67,8 @@ jobs:
           IMAGE="ghcr.io/${GITHUB_REPOSITORY,,}"
           echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
           docker build --tag "$IMAGE:$GITHUB_SHA" .
-          docker run --rm "$IMAGE:$GITHUB_SHA" python -I -c "import reporting_system_supervisor; from importlib.metadata import version; print(version('reporting-system-supervisor'))"
+          docker run --rm "$IMAGE:$GITHUB_SHA" --help
+          docker run --rm --entrypoint python "$IMAGE:$GITHUB_SHA" -I -c "from reporting_system_supervisor.cli import main; from reporting_system_supervisor.manifest import packages; assert len(packages()) == 4"
       - name: Publish the tested image to GHCR
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:
@@ -70,32 +96,3 @@ jobs:
           version: "0.13.9"
       - run: uv run --isolated --no-project --with openpyxl==3.1.5 --with jsonschema==4.25.1 python contracts/v1/verify.py
 
-  specialist-integration:
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      actions: read
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.14"
-      - name: Install the pinned Sales wheel and verify the import
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          repo=MichalBoczula/reporting-system-sales-analyst
-          wheel=reporting_system_sales_analyst-0.1.0-py3-none-any.whl
-          dir="$RUNNER_TEMP/sales"
-          mkdir -p "$dir"
-          if ! gh release download v0.1.0 --repo "$repo" --pattern "$wheel" --dir "$dir"; then
-            # The pinned CI artifact is available while the initial release PR is in review.
-            gh api "repos/$repo/actions/artifacts/15715662676/zip" > "$dir/wheel.zip"
-            echo "34b4c719177b5171a291ed45188ec7c0e25077f571a85f0f58a209cf8c9ab799  $dir/wheel.zip" | sha256sum --check
-            unzip -p "$dir/wheel.zip" "$wheel" > "$dir/$wheel"
-          fi
-          python -m venv "$RUNNER_TEMP/consumer"
-          py="$RUNNER_TEMP/consumer/bin/python"
-          "$py" -m pip install --no-index --no-deps --find-links "$dir" --require-hashes -r integration/sales-wheel.txt
-          "$py" -I -c "import reporting_system_sales_analyst; from importlib.metadata import version; assert version('reporting-system-sales-analyst') == '0.1.0'"

@@ -57,7 +57,7 @@ def transient(exc):
     )
 
 
-def make_graph(store, doc, owner, read_blob, container, inference):
+def make_graph(store, doc, owner, read_blob, container, inference, observe=None):
     manifest = doc["manifest"]
     retry = RetryPolicy(max_attempts=3, initial_interval=0.2, max_interval=1, jitter=False, retry_on=transient)
     graph = StateGraph(State)
@@ -139,10 +139,13 @@ def make_graph(store, doc, owner, read_blob, container, inference):
         store.publish(owner, edition)
         return {}
 
+    def add_stage(name, action, **kwargs):
+        graph.add_node(name, observe(name, action) if observe else action, **kwargs)
+
     for name in DEPARTMENTS:
-        graph.add_node("analyze_" + name, department(name), retry_policy=retry)
+        add_stage("analyze_" + name, department(name), retry_policy=retry)
         graph.add_edge(START, "analyze_" + name)
-    graph.add_node("check", check)
+    add_stage("check", check)
     graph.add_edge(["analyze_" + k for k in DEPARTMENTS], "check")
     graph.add_conditional_edges("check", lambda s: END if s["blocked"] else "finance", [END, "finance"])
     for name, action in (
@@ -151,7 +154,7 @@ def make_graph(store, doc, owner, read_blob, container, inference):
         ("documents", documents),
         ("publish", publish),
     ):
-        graph.add_node(name, action, retry_policy=retry)
+        add_stage(name, action, retry_policy=retry)
     for left, right in (
         ("finance", "prioritize"),
         ("prioritize", "documents"),
@@ -163,7 +166,8 @@ def make_graph(store, doc, owner, read_blob, container, inference):
 
 
 class Supervisor:
-    def __init__(self, store, read_blob, container, inference):
+    def __init__(self, store, read_blob, container, inference, *, observe=None):
+        self.observe = observe
         self.store, self.read_blob, self.container, self.inference = store, read_blob, container, inference
 
     def run(self, run_id, *, stop_before=None):
@@ -172,7 +176,7 @@ class Supervisor:
                 return doc["status"]
             if doc["packages"] != packages():
                 raise ValueError("Resume with the specialist packages pinned at run creation")
-            graph = make_graph(self.store, doc, owner, self.read_blob, self.container, self.inference)
+            graph = make_graph(self.store, doc, owner, self.read_blob, self.container, self.inference, self.observe)
             config = {"configurable": {"thread_id": doc["thread"]}}
             self.store.update(owner, status="running", reason=None)
             try:

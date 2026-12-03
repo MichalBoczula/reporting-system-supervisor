@@ -63,7 +63,9 @@ class RunTrace:
             self.event(status)
             if os.getenv("REPORTING_LANGSMITH_ENABLED") == "true":
                 try:
-                    with closing(Client(auto_batch_tracing=False, timeout_ms=3000)) as client:
+                    with closing(
+                        Client(auto_batch_tracing=False, timeout_ms=3000, omit_traced_runtime_info=True)
+                    ) as client:
                         client.create_run(
                             name="board-report",
                             run_type="chain",

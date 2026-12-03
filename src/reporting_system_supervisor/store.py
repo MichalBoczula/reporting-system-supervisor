@@ -11,6 +11,7 @@ from langgraph.checkpoint.mongodb import MongoDBSaver
 from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError, PyMongoError
 
+from .handoffs import Handoffs
 from .manifest import normalize, packages
 
 
@@ -56,6 +57,7 @@ class FencedCollection:
 class Store:
     def __init__(self, db, lease_seconds=90):
         self.db = db
+        self.handoffs = Handoffs(db)
         self.runs = db["report_runs"]
         self.runs.create_index([("edition", 1), ("reserved_revisions", 1)], unique=True)
         self.lease_seconds = lease_seconds

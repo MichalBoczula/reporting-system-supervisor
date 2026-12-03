@@ -28,7 +28,7 @@ DEPARTMENTS = {"sales": sales, "production": production}
 class State(TypedDict, total=False):
     sales: dict
     production: dict
-    report: dict
+    report: str
     pair: dict
     blocked: str
 
@@ -70,7 +70,7 @@ def make_graph(store, doc, owner, read_blob, container, inference):
             req.update(run_id=doc["_id"], department=name.title(), workbooks=manifest[name])
             try:
                 result = DEPARTMENTS[name](req, read_blob)
-                return {name: {"handoff": result.handoff}}
+                return {name: {"handoff": store.handoffs.put(result.handoff)}}
             except (SalesError, ProductionError, BadZipFile, ResourceNotFoundError, FileNotFoundError) as exc:
                 return {name: {"error": f"{name}: {exc}"}}
 
@@ -80,18 +80,15 @@ def make_graph(store, doc, owner, read_blob, container, inference):
         return {"blocked": " | ".join(state[k]["error"] for k in DEPARTMENTS if "error" in state[k])}
 
     def finance(state):
-        return {
-            "report": financial(
-                {
-                    "period": manifest["period"],
-                    "comparison": manifest["comparison"],
-                    **{k: state[k]["handoff"] for k in DEPARTMENTS},
-                }
-            )
+        payload = {
+            "period": manifest["period"],
+            "comparison": manifest["comparison"],
+            **{k: store.handoffs.get(state[k]["handoff"]) for k in DEPARTMENTS},
         }
+        return {"report": store.handoffs.put(financial(payload))}
 
     def prioritize(state):
-        report = state["report"]
+        report = store.handoffs.get(state["report"])
         findings = report["findings"]
         if not findings:
             return {}
@@ -106,10 +103,14 @@ def make_graph(store, doc, owner, read_blob, container, inference):
             raise ValueError("Inference returned an unapproved finding")
         if index <= 1:
             return {}
-        return {"report": {**report, "findings": [findings[index - 1], *findings[: index - 1], *findings[index:]]}}
+        return {
+            "report": store.handoffs.put(
+                {**report, "findings": [findings[index - 1], *findings[: index - 1], *findings[index:]]}
+            )
+        }
 
     def documents(state):
-        return {"pair": stage(state["report"], doc["edition"], doc["revision"], container)}
+        return {"pair": stage(store.handoffs.get(state["report"]), doc["edition"], doc["revision"], container)}
 
     def publish(state):
         pair = state["pair"]

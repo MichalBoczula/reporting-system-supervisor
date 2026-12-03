@@ -29,6 +29,8 @@ Configure MONGODB_URI for a classic MongoDB replica set and MONGODB_DATABASE for
 
 The run ID identifies an idempotent start. The worker reserves an edition name and revision. Replaying a start with different pins or racing another run for the same edition revision raises a conflict. An expiring worker lease is renewed during active processing. After a crash the next execution resumes the same MongoDB-backed LangGraph thread. A stopped worker that later wakes up cannot commit checkpoints or publish over its replacement. Nodes retry transient network/service errors at most three times per execution.
 
+Graph checkpoints reference intermediate handoffs by SHA-256. The private handoff_parts collection stores them in 1 MiB chunks so row-level evidence can exceed MongoDB's single-document limit. A replay reuses matching chunks. Each read verifies the full content before passing it to the next agent.
+
 An invalid submission blocks the run with a reason. A corrected manifest creates a new generation and reserves a new storage revision. Prior manifests, checkpoint thread IDs and reasons remain available in run history. The new graph reuses a validated department handoff only if its Products, workbook and period pins are unchanged. Finance, inference, rendering and publication are recomputed. Published runs are immutable. Subsequent corrections to an already published edition use a new run and revision.
 
 The board catalog reads report_runs documents with status published. Each published field contains the two verified version-specific paths and checksums, reporting window, edition name, revision and source manifest hash. A staged blob alone is invisible to the catalog. A newer blocked run does not affect an earlier publication.

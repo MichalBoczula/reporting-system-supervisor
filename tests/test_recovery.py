@@ -234,3 +234,15 @@ def test_lost_publication_ack_leaves_one_catalog_commit(resources):
         assert Supervisor(store, read_blob, container, selection).run(RUN) == "published"
     assert len(committed) == 2 and committed[0] == committed[1]
     assert store.runs.count_documents({"published": {"$exists": True}}) == 1
+
+
+def test_large_handoff_is_replayable_without_an_oversized_checkpoint(resources):
+    _, store, _ = resources
+    value = {"evidence": "abcdef0123456789" * (1024 * 1024 + 1)}
+    ref = store.handoffs.put(value)
+    assert store.handoffs.put(value) == ref
+    assert store.handoffs.parts.count_documents({"sha256": ref}) == 17
+    assert store.handoffs.get(ref) == value
+    store.handoffs.parts.delete_one({"sha256": ref, "part": 1})
+    with pytest.raises(OSError, match="damaged"):
+        store.handoffs.get(ref)

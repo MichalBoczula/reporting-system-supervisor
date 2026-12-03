@@ -1,0 +1,1 @@
+reporting-system-sales-analyst==0.1.0 --hash=sha256:8c3792998fe89f793f63265ae4ed0e7e0e2dcd4ffde33f43bca68e70d05d0634

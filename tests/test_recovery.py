@@ -7,6 +7,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from hashlib import sha256
+from io import BytesIO
 from pathlib import Path
 from threading import Barrier
 from unittest.mock import patch
@@ -15,6 +16,8 @@ from zipfile import ZipFile
 
 import pytest
 from azure.storage.blob import BlobServiceClient
+from openpyxl import load_workbook
+from pptx import Presentation
 from pymongo import MongoClient
 
 from reporting_system_supervisor import graph
@@ -22,28 +25,33 @@ from reporting_system_supervisor.graph import Supervisor
 from reporting_system_supervisor.store import Busy, Conflict, Store, digest
 
 ARCHIVE = Path(__file__).resolve().parents[1] / "contracts/v1/fixtures/h1-reference.zip"
+HR_ARCHIVE = ARCHIVE.parents[2] / "hr/v1/fixtures/h1-hr-reference.zip"
 RUN = "h1-reference"
 
 
-def manifest():
+def manifest(with_hr=False):
     with ZipFile(ARCHIVE) as z:
         catalog = json.loads(z.read("manifests/complete.json"))
 
     def pin(name):
         return {"blob": name, "version_id": "frozen-v1"}
 
-    return {
+    result = {
         "period": {"from_month": "2026-01", "through_month": "2026-06"},
         "comparison": {"from_month": "2025-01", "through_month": "2025-06"},
         "kind": "half_year",
         "products": pin(catalog["products"]),
         **{k: [pin(p) for p in catalog["workbooks"] if p.startswith(k.title() + "/")] for k in ("sales", "production")},
     }
+    if with_hr:
+        with ZipFile(HR_ARCHIVE) as archive:
+            result.update(schema_version=2, hr=[pin(name) for name in archive.namelist()])
+    return result
 
 
 def read_blob(name, version):
     assert version == "frozen-v1"
-    with ZipFile(ARCHIVE) as z:
+    with ZipFile(HR_ARCHIVE if name.startswith("HR/") else ARCHIVE) as z:
         return z.read(name)
 
 
@@ -77,9 +85,9 @@ def resources():
             store.db.client.drop_database(name)
 
 
-def crash_at_finance(name):
+def crash_at_finance(name, with_hr):
     with services(name) as (store, container):
-        barrier = Barrier(2, timeout=12)
+        barrier = Barrier(3 if with_hr else 2, timeout=12)
 
         def counted(k, func):
             def run(req, reader):
@@ -100,9 +108,10 @@ def crash_at_finance(name):
             Supervisor(store, read_blob, container, selection).run(RUN)
 
 
-def test_hard_restart_recovers_same_thread_and_publishes_once(resources):
+@pytest.mark.parametrize("with_hr", [False, True])
+def test_hard_restart_recovers_same_thread_and_publishes_once(resources, with_hr):
     name, store, container = resources
-    spec = manifest()
+    spec = manifest(with_hr)
     with ThreadPoolExecutor(4) as pool:
         starts = list(pool.map(lambda _: store.start(RUN, "H1-2026", 1, spec), range(4)))
     assert len({d["thread"] for d in starts}) == 1
@@ -110,14 +119,15 @@ def test_hard_restart_recovers_same_thread_and_publishes_once(resources):
         store.start("other", "H1-2026", 1, spec)
     with pytest.raises(Conflict):
         store.start(RUN, "H1-2026", 2, spec)
-    child = multiprocessing.get_context("spawn").Process(target=crash_at_finance, args=(name,))
+    child = multiprocessing.get_context("spawn").Process(target=crash_at_finance, args=(name, with_hr))
     child.start()
     child.join(45)
     if child.is_alive():
         child.kill()
         child.join()
     assert child.exitcode == 73
-    assert {d["stage"] for d in store.db.calls.find()} == {"sales", "production"}
+    expected = {"sales", "production", "hr"} if with_hr else {"sales", "production"}
+    assert {d["stage"] for d in store.db.calls.find()} == expected
     assert store.runs.count_documents({"published": {"$exists": True}}) == 0
     sup = Supervisor(store, read_blob, container, selection)
     with pytest.raises(Busy):
@@ -135,7 +145,16 @@ def test_hard_restart_recovers_same_thread_and_publishes_once(resources):
     for ext in ("xlsx", "pptx"):
         ref = doc["published"][ext]
         assert sha256(container.download_blob(ref["blob"]).readall()).hexdigest() == ref["sha256"]
-    if destination := os.getenv("RS_EVIDENCE"):
+    assert ("hr-analyst" in doc["packages"]) == with_hr
+    if with_hr:
+        workbook = load_workbook(BytesIO(container.download_blob(doc["published"]["xlsx"]["blob"]).readall()))
+        assert workbook["Personnel costs"]["C6"].value == 20270.25
+        workbook.close()
+        deck = Presentation(BytesIO(container.download_blob(doc["published"]["pptx"]["blob"]).readall()))
+        assert any(
+            shape.name == "title" and shape.text == "Personnel costs" for page in deck.slides for shape in page.shapes
+        )
+    if with_hr and (destination := os.getenv("RS_EVIDENCE")):
         Path(destination).write_text(
             json.dumps(
                 {
@@ -246,3 +265,52 @@ def test_large_handoff_is_replayable_without_an_oversized_checkpoint(resources):
     store.handoffs.parts.delete_one({"sha256": ref, "part": 1})
     with pytest.raises(OSError, match="damaged"):
         store.handoffs.get(ref)
+
+
+def test_correct_hr_version_reuses_sales_and_production(resources):
+    _, store, container = resources
+    fixed = manifest(with_hr=True)
+    bad = {**fixed, "hr": [{**r, "version_id": "draft"} if "2026-06" in r["blob"] else r for r in fixed["hr"]]}
+    original = store.start(RUN, "H1-2026", 1, bad)
+
+    def read(name, version):
+        if version == "draft":
+            return (HR_ARCHIVE.parent / "HR-monthly-template.xlsx").read_bytes()
+        return read_blob(name, version)
+
+    sup = Supervisor(store, read, container, selection)
+    with patch.object(graph, "financial", side_effect=AssertionError("Finance ran before HR reconciled")):
+        assert sup.run(RUN) == "blocked"
+    assert not list(container.list_blobs())
+    with pytest.raises(Conflict, match="version"):
+        store.replace(RUN, original["manifest_hash"], manifest())
+    new = store.replace(RUN, original["manifest_hash"], fixed)
+    assert new["history"][-1]["manifest"] == original["manifest"]
+    assert new["packages"] == original["packages"]
+    with patch.dict(
+        graph.DEPARTMENTS,
+        {key: lambda *_: pytest.fail("Unchanged department reran") for key in ("sales", "production")},
+    ):
+        assert sup.run(RUN) == "published"
+
+
+def test_v2_requires_hr_and_preserves_legacy_hashes():
+    from reporting_system_supervisor.manifest import normalize
+
+    spec = manifest(with_hr=True)
+    assert digest(normalize(spec)) == digest(normalize({**spec, "hr": list(reversed(spec["hr"]))}))
+    for invalid in (
+        {**spec, "schema_version": 1},
+        {**spec, "hr": []},
+        {**spec, "schema_version": 2.0},
+        {k: v for k, v in spec.items() if k != "hr"},
+        {k: v for k, v in spec.items() if k != "schema_version"},
+    ):
+        with pytest.raises(ValueError):
+            normalize(invalid)
+    legacy = manifest()
+    assert normalize(legacy) == {
+        **legacy,
+        "sales": sorted(legacy["sales"], key=lambda r: r["blob"]),
+        "production": sorted(legacy["production"], key=lambda r: r["blob"]),
+    }

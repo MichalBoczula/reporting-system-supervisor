@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "reporting-system-supervisor"
-version = "0.2.0"
+version = "0.3.0"
 description = "LangGraph orchestration and durable run state for board reporting."
 readme = "README.md"
 requires-python = ">=3.14,<3.15"
@@ -17,8 +17,9 @@ dependencies = [
     "azure-storage-blob>=12.25,<13",
     "reporting-system-sales-analyst @ https://github.com/MichalBoczula/reporting-system-sales-analyst/archive/1efebfe117e0242c3224ed9995376561db24f670.zip",
     "reporting-system-production-analyst @ https://github.com/MichalBoczula/reporting-system-production-analyst/archive/f312d56f7111ad43289061a9ab2a89be4581e00d.zip",
-    "reporting-system-financial-analyst @ https://github.com/MichalBoczula/reporting-system-financial-analyst/archive/9673c0b565e194c729c9a93e25699c3ddf0fa1fe.zip",
-    "reporting-system-documentalist @ https://github.com/MichalBoczula/reporting-system-documentalist/archive/11d223f48ed9f0e01111210c3e646790211acbc9.zip",
+    "reporting-system-hr-analyst @ https://github.com/MichalBoczula/reporting-system-hr-analyst/archive/5e91577c60496801cd16e47ac926d1955e041e61.zip",
+    "reporting-system-financial-analyst @ https://github.com/MichalBoczula/reporting-system-financial-analyst/archive/d3650bbf211a3a170b8da6eac280c3c672f4f716.zip",
+    "reporting-system-documentalist @ https://github.com/MichalBoczula/reporting-system-documentalist/archive/78866ee90e33cbccf34dda74cc5298498696cbb3.zip",
 ]
 
 [project.scripts]

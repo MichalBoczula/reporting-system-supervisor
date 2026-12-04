@@ -12,13 +12,11 @@ jobs:
     timeout-minutes: 15
     env:
       RS_MONGO: mongodb://127.0.0.1:27017/?replicaSet=rs0
-      RS_BLOB: "DefaultEndpointsProtocol=http;AccountName=reporting;AccountKey=cmVwb3J0aW5nLWVtdWxhdG9yLXRlc3Qta2V5;BlobEndpoint=http://127.0.0.1:10000/reporting;"
+      RS_BLOB: "UseDevelopmentStorage=true"
       RS_EVIDENCE: recovery-evidence.json
     services:
       azurite:
         image: mcr.microsoft.com/azure-storage/azurite:3.35.0
-        env:
-          AZURITE_ACCOUNTS: reporting:cmVwb3J0aW5nLWVtdWxhdG9yLXRlc3Qta2V5
         ports:
           - 10000:10000
     steps:
@@ -68,7 +66,7 @@ jobs:
           echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
           docker build --tag "$IMAGE:$GITHUB_SHA" .
           docker run --rm "$IMAGE:$GITHUB_SHA" --help
-          docker run --rm --entrypoint python "$IMAGE:$GITHUB_SHA" -I -c "from reporting_system_supervisor.cli import main; from reporting_system_supervisor.manifest import packages; assert len(packages()) == 4"
+          docker run --rm --entrypoint python "$IMAGE:$GITHUB_SHA" -I -c "from reporting_system_supervisor.cli import main; from reporting_system_supervisor.manifest import packages; assert len(packages()) == 5 and len(packages(include_hr=False)) == 4"
       - name: Publish the tested image to GHCR
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:

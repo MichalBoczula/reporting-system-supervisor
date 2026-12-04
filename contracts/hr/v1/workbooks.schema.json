@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Monthly HR workbook v1",
+  "$defs": {
+    "Submission": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "department": {
+          "const": "HR"
+        },
+        "period_month": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+        },
+        "schema_version": {
+          "const": "1.0"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "status": {
+          "enum": [
+            "Closed",
+            "Draft"
+          ]
+        },
+        "currency": {
+          "const": "PLN"
+        }
+      },
+      "required": [
+        "department",
+        "period_month",
+        "schema_version",
+        "revision",
+        "status",
+        "currency"
+      ]
+    },
+    "PersonnelCosts": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "posting_id": {
+          "type": "string",
+          "pattern": "^HR-[A-Z0-9]+(?:-[A-Z0-9]+)*$",
+          "maxLength": 48
+        },
+        "posting_date": {
+          "type": "string",
+          "format": "date"
+        },
+        "cost_center_id": {
+          "type": "string",
+          "pattern": "^CC-[A-Z0-9]+(?:-[A-Z0-9]+)*$",
+          "maxLength": 48
+        },
+        "cost_category": {
+          "enum": [
+            "Salary",
+            "EmployerContributions",
+            "Benefits",
+            "Bonus",
+            "OtherPersonnel"
+          ]
+        },
+        "cost_treatment": {
+          "enum": [
+            "IncludedInProduction",
+            "Additional"
+          ]
+        },
+        "amount_pln": {
+          "type": "number",
+          "multipleOf": 0.01
+        }
+      },
+      "required": [
+        "posting_id",
+        "posting_date",
+        "cost_center_id",
+        "cost_category",
+        "cost_treatment",
+        "amount_pln"
+      ]
+    },
+    "ControlTotals": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "posting_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "personnel_cost_pln": {
+          "type": "number",
+          "multipleOf": 0.01
+        },
+        "included_in_production_pln": {
+          "type": "number",
+          "multipleOf": 0.01
+        },
+        "additional_personnel_cost_pln": {
+          "type": "number",
+          "multipleOf": 0.01
+        }
+      },
+      "required": [
+        "posting_count",
+        "personnel_cost_pln",
+        "included_in_production_pln",
+        "additional_personnel_cost_pln"
+      ]
+    }
+  }
+}

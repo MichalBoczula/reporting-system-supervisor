@@ -1,0 +1,178 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "HR specialist handoffs v1",
+  "$defs": {
+    "HRInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "run_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "period": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "from_month": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+            },
+            "through_month": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+            }
+          },
+          "required": [
+            "from_month",
+            "through_month"
+          ]
+        },
+        "comparison": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "from_month": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+            },
+            "through_month": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+            }
+          },
+          "required": [
+            "from_month",
+            "through_month"
+          ]
+        },
+        "department": {
+          "const": "HR"
+        },
+        "workbooks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "blob": {
+                "type": "string",
+                "minLength": 1
+              },
+              "version_id": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "blob",
+              "version_id"
+            ]
+          },
+          "minItems": 1
+        }
+      },
+      "required": [
+        "run_id",
+        "period",
+        "comparison",
+        "department",
+        "workbooks"
+      ]
+    },
+    "HROutput": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "run_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "month": {
+                "type": "string",
+                "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+              },
+              "cost_center_id": {
+                "type": "string",
+                "pattern": "^CC-[A-Z0-9]+(?:-[A-Z0-9]+)*$",
+                "maxLength": 48
+              },
+              "cost_category": {
+                "enum": [
+                  "Salary",
+                  "EmployerContributions",
+                  "Benefits",
+                  "Bonus",
+                  "OtherPersonnel"
+                ]
+              },
+              "personnel_cost_pln": {
+                "type": "number",
+                "multipleOf": 0.01
+              },
+              "included_in_production_pln": {
+                "type": "number",
+                "multipleOf": 0.01
+              },
+              "additional_personnel_cost_pln": {
+                "type": "number",
+                "multipleOf": 0.01
+              },
+              "evidence": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "blob": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "version_id": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "sheet": {
+                      "const": "PersonnelCosts"
+                    },
+                    "row_id": {
+                      "type": "string",
+                      "pattern": "^HR-[A-Z0-9]+(?:-[A-Z0-9]+)*$",
+                      "maxLength": 48
+                    }
+                  },
+                  "required": [
+                    "blob",
+                    "version_id",
+                    "sheet",
+                    "row_id"
+                  ]
+                },
+                "minItems": 1
+              }
+            },
+            "required": [
+              "month",
+              "cost_center_id",
+              "cost_category",
+              "personnel_cost_pln",
+              "included_in_production_pln",
+              "additional_personnel_cost_pln",
+              "evidence"
+            ]
+          }
+        }
+      },
+      "required": [
+        "run_id",
+        "rows"
+      ]
+    }
+  }
+}

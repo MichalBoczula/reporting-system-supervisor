@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:reporting-system:hr:finance:v1",
+  "title": "Sales, Production and HR consolidation",
+  "$defs": {
+    "FinanceInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "period": {
+          "$ref": "urn:reporting-system:handoffs:v1#/$defs/FinanceInput/properties/period"
+        },
+        "comparison": {
+          "$ref": "urn:reporting-system:handoffs:v1#/$defs/FinanceInput/properties/comparison"
+        },
+        "sales": {
+          "$ref": "urn:reporting-system:handoffs:v1#/$defs/FinanceInput/properties/sales"
+        },
+        "production": {
+          "$ref": "urn:reporting-system:handoffs:v1#/$defs/FinanceInput/properties/production"
+        },
+        "hr": {
+          "$ref": "urn:reporting-system:hr:handoffs:v1#/$defs/HROutput"
+        }
+      },
+      "required": [
+        "period",
+        "comparison",
+        "sales",
+        "production",
+        "hr"
+      ]
+    },
+    "FinanceOutput": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "run_id": {
+          "$ref": "urn:reporting-system:handoffs:v1#/$defs/FinanceOutput/properties/run_id"
+        },
+        "period": {
+          "$ref": "urn:reporting-system:handoffs:v1#/$defs/FinanceOutput/properties/period"
+        },
+        "comparison": {
+          "$ref": "urn:reporting-system:handoffs:v1#/$defs/FinanceOutput/properties/comparison"
+        },
+        "metrics": {
+          "$ref": "urn:reporting-system:handoffs:v1#/$defs/FinanceOutput/properties/metrics"
+        },
+        "findings": {
+          "$ref": "urn:reporting-system:handoffs:v1#/$defs/FinanceOutput/properties/findings"
+        },
+        "departments": {
+          "const": [
+            "Sales",
+            "Production",
+            "HR"
+          ]
+        }
+      },
+      "required": [
+        "run_id",
+        "period",
+        "comparison",
+        "metrics",
+        "findings",
+        "departments"
+      ]
+    }
+  }
+}

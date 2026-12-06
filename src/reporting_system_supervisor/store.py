@@ -80,7 +80,7 @@ class Store:
             "edition": edition,
             "revision": revision,
             "reserved_revisions": [revision],
-            "packages": packages(),
+            "packages": packages(include_hr="hr" in manifest),
             "request_hash": signature,
             "manifest": manifest,
             "manifest_hash": digest(manifest),
@@ -115,6 +115,8 @@ class Store:
             raise Conflict("Replacement must change the pinned manifest")
         if any(current["manifest"][key] != manifest[key] for key in ("kind", "period", "comparison")):
             raise Conflict("A different reporting period requires a new run")
+        if current["manifest"].get("schema_version") != manifest.get("schema_version"):
+            raise Conflict("Changing manifest version requires a new run")
         previous = {
             k: current[k] for k in ("generation", "thread", "revision", "manifest", "manifest_hash", "status", "reason")
         }

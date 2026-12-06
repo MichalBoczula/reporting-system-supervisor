@@ -14,20 +14,23 @@ from langgraph.types import RetryPolicy
 from pymongo.errors import AutoReconnect
 from reporting_system_documentalist import stage
 from reporting_system_financial_analyst import analyze as financial
+from reporting_system_hr_analyst import WorkbookError as HRError
+from reporting_system_hr_analyst import analyze as hr
 from reporting_system_production_analyst import WorkbookError as ProductionError
 from reporting_system_production_analyst import analyze as production
 from reporting_system_sales_analyst import WorkbookError as SalesError
 from reporting_system_sales_analyst import analyze as sales
 
-from .manifest import packages
+from .manifest import departments, packages
 from .store import Busy
 
-DEPARTMENTS = {"sales": sales, "production": production}
+DEPARTMENTS = {"sales": sales, "production": production, "hr": hr}
 
 
 class State(TypedDict, total=False):
     sales: dict
     production: dict
+    hr: dict
     report: str
     pair: dict
     blocked: str
@@ -59,6 +62,7 @@ def transient(exc):
 
 def make_graph(store, doc, owner, read_blob, container, inference, observe=None):
     manifest = doc["manifest"]
+    active = departments(manifest)
     retry = RetryPolicy(max_attempts=3, initial_interval=0.2, max_interval=1, jitter=False, retry_on=transient)
     graph = StateGraph(State)
 
@@ -66,24 +70,26 @@ def make_graph(store, doc, owner, read_blob, container, inference, observe=None)
         def analyze(state):
             if name in state and "handoff" in state[name]:
                 return {}  # This branch was already validated against these exact pins.
-            req = {k: manifest[k] for k in ("period", "comparison", "products")}
-            req.update(run_id=doc["_id"], department=name.title(), workbooks=manifest[name])
+            req = {k: manifest[k] for k in ("period", "comparison")}
+            if name != "hr":
+                req["products"] = manifest["products"]
+            req.update(run_id=doc["_id"], department="HR" if name == "hr" else name.title(), workbooks=manifest[name])
             try:
                 result = DEPARTMENTS[name](req, read_blob)
                 return {name: {"handoff": store.handoffs.put(result.handoff)}}
-            except (SalesError, ProductionError, BadZipFile, ResourceNotFoundError, FileNotFoundError) as exc:
+            except (SalesError, ProductionError, HRError, BadZipFile, ResourceNotFoundError, FileNotFoundError) as exc:
                 return {name: {"error": f"{name}: {exc}"}}
 
         return analyze
 
     def check(state):
-        return {"blocked": " | ".join(state[k]["error"] for k in DEPARTMENTS if "error" in state[k])}
+        return {"blocked": " | ".join(state[k]["error"] for k in active if "error" in state[k])}
 
     def finance(state):
         payload = {
             "period": manifest["period"],
             "comparison": manifest["comparison"],
-            **{k: store.handoffs.get(state[k]["handoff"]) for k in DEPARTMENTS},
+            **{k: store.handoffs.get(state[k]["handoff"]) for k in active},
         }
         return {"report": store.handoffs.put(financial(payload))}
 
@@ -142,11 +148,11 @@ def make_graph(store, doc, owner, read_blob, container, inference, observe=None)
     def add_stage(name, action, **kwargs):
         graph.add_node(name, observe(name, action) if observe else action, **kwargs)
 
-    for name in DEPARTMENTS:
+    for name in active:
         add_stage("analyze_" + name, department(name), retry_policy=retry)
         graph.add_edge(START, "analyze_" + name)
     add_stage("check", check)
-    graph.add_edge(["analyze_" + k for k in DEPARTMENTS], "check")
+    graph.add_edge(["analyze_" + k for k in active], "check")
     graph.add_conditional_edges("check", lambda s: END if s["blocked"] else "finance", [END, "finance"])
     for name, action in (
         ("finance", finance),
@@ -174,7 +180,7 @@ class Supervisor:
         with self.store.claim(run_id) as (doc, owner):
             if doc["status"] in ("published", "blocked"):
                 return doc["status"]
-            if doc["packages"] != packages():
+            if doc["packages"] != packages(include_hr="hr" in doc["manifest"]):
                 raise ValueError("Resume with the specialist packages pinned at run creation")
             graph = make_graph(self.store, doc, owner, self.read_blob, self.container, self.inference, self.observe)
             config = {"configurable": {"thread_id": doc["thread"]}}
@@ -185,8 +191,8 @@ class Supervisor:
                 if initial is not None and doc["history"]:
                     old = doc["history"][-1]
                     previous = graph.get_state({"configurable": {"thread_id": old["thread"]}}).values
-                    for k in DEPARTMENTS:
-                        keys = ("products", "period", "comparison", k)
+                    for k in departments(doc["manifest"]):
+                        keys = ("period", "comparison", k) if k == "hr" else ("products", "period", "comparison", k)
                         same = all(old["manifest"][field] == doc["manifest"][field] for field in keys)
                         if same and "handoff" in previous.get(k, {}):
                             initial[k] = previous[k]

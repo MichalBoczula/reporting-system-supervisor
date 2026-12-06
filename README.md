@@ -38,3 +38,11 @@ The board catalog reads report_runs documents with status published. Each publis
 ## Integration tests
 
 Start a classic MongoDB replica set and an Azurite Blob service. Set RS_MONGO to the replica-set URI and RS_BLOB to the emulator connection string. Run `uv run --locked pytest`. CI starts both dependencies. The integration test kills a separate worker process on entry to Finance, resumes the same thread, and checks the published files. Other tests cover competing reservations, input replacement, bounded inference retries, corrupt staged output and fenced writes. The local run uses the real department, finance and document packages with an inference test double and the frozen H1 workbooks. A successful CI run uploads recovery-evidence.json.
+
+## Three-department runs
+
+A new input manifest has the integer field `schema_version` set to 2. Include `products`, `sales`, `production` and `hr` alongside the existing kind and windows. Each HR entry is a blob name and immutable version_id. Supply one closed HR workbook for each month in the union of both windows, including zero-activity months. The H1 CI fixture uses the closed June HR example and eleven closed zero-activity workbooks.
+
+The three branches execute in parallel. Finance starts after each branch returns a validated handoff. Correct a blocked HR input by replacing its pinned version using the expected manifest hash. The new revision reuses valid Sales and Production checkpoints when their inputs match. Changing reporting manifest versions requires a fresh run.
+
+Unversioned manifests retain the two-department graph and canonical hash. A run retains its original specialist pins across retries and corrections. Resume a historical run with the worker release matching its recorded pins.
